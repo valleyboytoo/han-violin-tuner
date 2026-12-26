@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Han Tuner" />
+  <meta name="theme-color" content="#0d0f14" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Han Violin Tuner</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: rgba(255, 255, 255, 0.07);
+      --surface-hover: rgba(255, 255, 255, 0.13);
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f5f8;
+      --muted: #8b93a6;
+      --green: #34d399;
+      --blue: #38bdf8;
+      --orange: #fb923c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 16px) + 14px) 20px calc(env(safe-area-inset-bottom, 16px) + 18px);
+      transition: background 0.18s ease;
+    }
+
+    .app.glow-green { background: radial-gradient(circle at 50% 45%, rgba(52, 211, 153, 0.20), var(--bg) 72%); }
+    .app.glow-blue  { background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.18), var(--bg) 72%); }
+    .app.glow-orange{ background: radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.18), var(--bg) 72%); }
+
+    /* Subtle 5% monochrome watermark */
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 240px;
+      height: 240px;
+      opacity: 0.05;
+      pointer-events: none;
+      z-index: 0;
+      color: #ffffff;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Segmented Mode Switch */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      width: 250px;
+    }
+
+    .seg-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--text);
+    }
+
+    .seg-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Controls row (Tune mode) */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .a4-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .pill-btn:active { background: var(--surface-hover); }
+    .pill-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .a4-label {
+      font-size: 17px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 108px;
+      text-align: center;
+    }
+
+    .sub-toggles {
+      display: flex;
+      gap: 10px;
+    }
+
+    .small-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .small-btn:active { background: var(--surface-hover); }
+
+    /* Note readout */
+    .readout {
+      text-align: center;
+    }
+
+    .note-tune {
+      font-size: 76px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      transition: color 0.12s ease;
+    }
+
+    .readout-sub {
+      margin-top: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-height: 22px;
+    }
+
+    /* Tune Mode Dual Ruler Meter */
+    .meter-section {
+      width: 100%;
+    }
+
+    .meter-headers {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      padding: 0 10px 6px;
+    }
+
+    .dual-meter {
+      position: relative;
+      width: 100%;
+      height: 110px;
+    }
+
+    .tol-band {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(52, 211, 153, 0.16);
+      border-radius: 6px;
+      transition: width 0.15s ease;
+    }
+
+    .center-line {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(52, 211, 153, 0.85);
+    }
+
+    .ticks-layer {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 50%;
+      height: 16px;
+      transform: translateY(-50%);
+    }
+
+    .tick {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .tick.major { width: 1.5px; height: 12px; background: rgba(255, 255, 255, 0.50); }
+    .tick.minor { width: 1px; height: 6px; }
+
+    .track-upper {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 22px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .lock-progress {
+      height: 100%;
+      width: 0%;
+      background: rgba(56, 189, 248, 0.55);
+      border-radius: 999px;
+      transition: width 0.18s linear;
+    }
+
+    .dot-upper {
+      position: absolute;
+      top: 27px;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--blue);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      opacity: 0;
+      transition: left 0.15s ease-out, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .track-lower {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 22px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .dot-lower {
+      position: absolute;
+      bottom: 24.5px;
+      left: 50%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      transform: translate(-50%, 50%);
+      background: rgba(255, 255, 255, 0.3);
+      transition: left 0.12s ease-out, background 0.12s ease;
+    }
+
+    .scale-labels {
+      position: relative;
+      height: 18px;
+      margin: 2px 14px 0;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .scale-labels span {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+
+    /* Violin String Drone Buttons */
+    .strings-wrap {
+      width: 100%;
+      text-align: center;
+    }
+
+    .strings-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .strings-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .string-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .string-btn .s-name { font-size: 17px; font-weight: 700; }
+    .string-btn .s-hz   { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .string-btn.drone-on {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .string-btn.detected-ok {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.6);
+    }
+
+    .string-btn.detected-off {
+      background: rgba(251, 146, 60, 0.22);
+      border-color: rgba(251, 146, 60, 0.55);
+    }
+
+    /* Play Mode View */
+    .play-view {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+
+    .play-note-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .accidental {
+      font-size: 48px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.16);
+      transition: color 0.1s ease, transform 0.1s ease;
+    }
+
+    .accidental.flat-on  { color: var(--blue); transform: scale(1.1); }
+    .accidental.sharp-on { color: var(--orange); transform: scale(1.1); }
+
+    .note-play {
+      font-size: 112px;
+      font-weight: 800;
+      line-height: 1;
+      min-width: 170px;
+      text-align: center;
+      transition: color 0.1s ease;
+    }
+
+    .play-meter-wrap {
+      width: 100%;
+    }
+
+    .play-meter {
+      position: relative;
+      width: 100%;
+      height: 64px;
+    }
+
+    .play-track {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 50%;
+      height: 24px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .play-tol {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      border-radius: 7px;
+      background: rgba(52, 211, 153, 0.22);
+      transition: background 0.12s ease;
+    }
+
+    .play-landmark {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.4);
+      width: 1.5px;
+      height: 28px;
+    }
+
+    .play-landmark.zero {
+      background: var(--green);
+      width: 3px;
+      height: 46px;
+    }
+
+    .play-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.3);
+      transition: left 0.08s ease-out, background 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .play-labels {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 52px 0;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .play-cents {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    /* Start Overlay (required for iOS Safari AudioContext unlock) */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 15, 20, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .start-btn {
+      border: none;
+      background: var(--green);
+      color: #062117;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 16px 36px;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(52, 211, 153, 0.35);
+    }
+
+    .start-btn:active { transform: scale(0.98); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Background Watermark -->
+    <svg id="wmTune" class="watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6M10.5 21h3" />
+    </svg>
+    <svg id="wmPlay" class="watermark hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+
+    <div class="content">
+      <!-- Segmented Mode Switch -->
+      <div class="segmented">
+        <button id="btnTune" class="seg-btn active" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6" />
+          </svg>
+          Tune
+        </button>
+        <button id="btnPlay" class="seg-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          Play
+        </button>
+      </div>
+
+      <!-- TUNE MODE -->
+      <div id="tuneView" style="width:100%; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly;">
+        <div class="controls">
+          <div class="a4-row">
+            <button id="a4Minus" class="pill-btn" type="button">-</button>
+            <div id="a4Label" class="a4-label">A4 = 442 Hz</div>
+            <button id="a4Plus" class="pill-btn" type="button">+</button>
+          </div>
+          <div class="sub-toggles">
+            <button id="btnFifths" class="small-btn" type="button">Pure 5ths</button>
+            <button id="btnTol" class="small-btn" type="button">±3¢</button>
+          </div>
+        </div>
+
+        <div class="readout">
+          <div id="tuneNote" class="note-tune">--</div>
+          <div id="tuneSub" class="readout-sub">Play a note</div>
+        </div>
+
+        <div class="meter-section">
+          <div class="meter-headers">
+            <span>LOCKED (2.5s)</span>
+            <span>LIVE (0.2s)</span>
+          </div>
+          <div id="dualMeter" class="dual-meter">
+            <div id="tuneTolBand" class="tol-band"></div>
+            <div class="center-line"></div>
+            <div id="ticksLayer" class="ticks-layer"></div>
+            <div class="track-upper"><div id="lockProgress" class="lock-progress"></div></div>
+            <div id="dotUpper" class="dot-upper"></div>
+            <div class="track-lower"></div>
+            <div id="dotLower" class="dot-lower"></div>
+          </div>
+          <div class="scale-labels">
+            <span style="left:10%">-40</span>
+            <span style="left:30%">-20</span>
+            <span style="left:50%; color:var(--green)">0</span>
+            <span style="left:70%">+20</span>
+            <span style="left:90%">+40</span>
+          </div>
+        </div>
+
+        <div class="strings-wrap">
+          <div class="strings-hint">Tap a string to hear reference tone</div>
+          <div id="stringsGrid" class="strings-grid"></div>
+        </div>
+      </div>
+
+      <!-- PLAY MODE -->
+      <div id="playView" class="play-view hidden">
+        <div class="play-note-row">
+          <div id="playFlat" class="accidental">♭</div>
+          <div id="playNote" class="note-play">--</div>
+          <div id="playSharp" class="accidental">♯</div>
+        </div>
+
+        <div class="play-meter-wrap">
+          <div class="play-meter">
+            <div class="play-track"></div>
+            <div id="playTol" class="play-tol"></div>
+            <div class="play-landmark" style="left:25%"></div>
+            <div class="play-landmark zero" style="left:50%"></div>
+            <div class="play-landmark" style="left:75%"></div>
+            <div id="playDot" class="play-dot"></div>
+          </div>
+          <div class="play-labels">
+            <span>-25</span>
+            <span style="color:var(--green)">0</span>
+            <span>+25</span>
+          </div>
+        </div>
+
+        <div id="playCents" class="play-cents">Play</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div id="startOverlay" class="start-overlay">
+    <h2 style="margin:0; font-size:24px;">Han Violin Tuner</h2>
+    <p id="startMsg" style="margin:0; color:var(--muted); max-width:280px; font-size:14px;">
+      Tap below to enable your microphone and start tuning.
+    </p>
+    <button id="startBtn" class="start-btn" type="button">Start Tuner</button>
+  </div>
+
+  <script>
+    // Register offline service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const VIOLIN_STRINGS = [
+      { name: 'G3', midi: 55 },
+      { name: 'D4', midi: 62 },
+      { name: 'A4', midi: 69 },
+      { name: 'E5', midi: 76 }
+    ];
+
+    // Persisted settings
+    const state = {
+      mode: 'tune',
+      referenceA4: Number(localStorage.getItem('referenceA4')) || 442,
+      usePureFifths: localStorage.getItem('usePureFifths') !== 'false',
+      toleranceCents: Number(localStorage.getItem('toleranceCents')) || 3,
+      // Live
+      frequency: 0,
+      noteName: '--',
+      cents: 0,
+      isDetecting: false,
+      // Locked 2.5s
+      lockedFrequency: 0,
+      lockedNoteName: '--',
+      lockedCents: 0,
+      hasLockedResult: false,
+      lockProgress: 0,
+      // Internal buffers
+      recentFrequencies: [],
+      lastUIUpdate: 0,
+      lockSamples: [],
+      lockMidi: null,
+      lockTargetCount: 12, // 12 * 0.2s ≈ 2.4s
+      playingString: null
+    };
+
+    // DOM elements
+    const appEl = document.getElementById('app');
+    const wmTune = document.getElementById('wmTune');
+    const wmPlay = document.getElementById('wmPlay');
+    const btnTune = document.getElementById('btnTune');
+    const btnPlay = document.getElementById('btnPlay');
+    const tuneView = document.getElementById('tuneView');
+    const playView = document.getElementById('playView');
+
+    const a4Minus = document.getElementById('a4Minus');
+    const a4Plus = document.getElementById('a4Plus');
+    const a4Label = document.getElementById('a4Label');
+    const btnFifths = document.getElementById('btnFifths');
+    const btnTol = document.getElementById('btnTol');
+
+    const tuneNote = document.getElementById('tuneNote');
+    const tuneSub = document.getElementById('tuneSub');
+    const tuneTolBand = document.getElementById('tuneTolBand');
+    const lockProgressEl = document.getElementById('lockProgress');
+    const dotUpper = document.getElementById('dotUpper');
+    const dotLower = document.getElementById('dotLower');
+    const stringsGrid = document.getElementById('stringsGrid');
+
+    const playFlat = document.getElementById('playFlat');
+    const playSharp = document.getElementById('playSharp');
+    const playNote = document.getElementById('playNote');
+    const playTol = document.getElementById('playTol');
+    const playDot = document.getElementById('playDot');
+    const playCents = document.getElementById('playCents');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const startMsg = document.getElementById('startMsg');
+
+    // Build ruler ticks (-50 to +50 every 5 cents)
+    const ticksLayer = document.getElementById('ticksLayer');
+    for (let step = -10; step <= 10; step++) {
+      if (step === 0) continue;
+      const pct = ((step * 5 + 50) / 100) * 100;
+      const tick = document.createElement('div');
+      tick.className = 'tick ' + (step % 2 === 0 ? 'major' : 'minor');
+      tick.style.left = pct + '%';
+      ticksLayer.appendChild(tick);
+    }
+
+    // Frequency math
+    function pureViolinFreq(midi) {
+      if (midi === 55) return state.referenceA4 * (4 / 9);
+      if (midi === 62) return state.referenceA4 * (2 / 3);
+      if (midi === 69) return state.referenceA4;
+      if (midi === 76) return state.referenceA4 * (3 / 2);
+      return null;
+    }
+
+    function stringTargetHz(midi) {
+      if (state.usePureFifths) {
+        const p = pureViolinFreq(midi);
+        if (p) return p;
+      }
+      return state.referenceA4 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function evaluateFreq(freq) {
+      const midiFloat = 69 + 12 * Math.log2(freq / state.referenceA4);
+      const nearestMidi = Math.round(midiFloat);
+      const noteIndex = ((nearestMidi % 12) + 12) % 12;
+      const octave = Math.floor(nearestMidi / 12) - 1;
+      const note = NOTES[noteIndex] + octave;
+      let rawCents = (midiFloat - nearestMidi) * 100;
+      if (state.usePureFifths) {
+        const p = pureViolinFreq(nearestMidi);
+        if (p) rawCents = 1200 * Math.log2(freq / p);
+      }
+      const cents = Math.max(-50, Math.min(50, rawCents));
+      return { note, cents, midi: nearestMidi };
+    }
+
+    // YIN pitch detection (80 - 1400 Hz)
+    function detectPitchYIN(samples, sampleRate) {
+      const n = samples.length;
+      if (n < 2048) return null;
+
+      let sumSq = 0;
+      for (let i = 0; i < n; i++) sumSq += samples[i] * samples[i];
+      const rms = Math.sqrt(sumSq / n);
+      if (rms <= 0.005) return null;
+
+      const half = n >> 1;
+      const minTau = Math.max(2, Math.floor(sampleRate / 1400));
+      const maxTau = Math.min(half - 2, Math.floor(sampleRate / 80));
+      if (minTau >= maxTau) return null;
+
+      const diff = new Float32Array(maxTau + 2);
+      for (let tau = 1; tau <= maxTau + 1; tau++) {
+        let sum = 0;
+        for (let i = 0; i < half; i++) {
+          const d = samples[i] - samples[i + tau];
+          sum += d * d;
+        }
+        diff[tau] = sum;
+      }
+
+      const cmndf = new Float32Array(maxTau + 2);
+      cmndf[0] = 1;
+      let runningSum = 0;
+      for (let tau = 1; tau <= maxTau + 1; tau++) {
+        runningSum += diff[tau];
+        cmndf[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+      }
+
+      let bestTau = -1;
+      for (let tau = minTau; tau <= maxTau; tau++) {
+        if (cmndf[tau] < 0.15) {
+          while (tau + 1 <= maxTau && cmndf[tau + 1] < cmndf[tau]) tau++;
+          bestTau = tau;
+          break;
+        }
+      }
+      if (bestTau <= 0) return null;
+
+      const x0 = cmndf[bestTau - 1];
+      const x1 = cmndf[bestTau];
+      const x2 = cmndf[bestTau + 1];
+      const denom = 2 * (x0 - 2 * x1 + x2);
+      const shift = Math.abs(denom) > 1e-9 ? (x0 - x2) / denom : 0;
+      const refinedTau = bestTau + Math.max(-0.5, Math.min(0.5, shift));
+      return refinedTau > 0 ? sampleRate / refinedTau : null;
+    }
+
+    // Audio & Drone Engine
+    let audioCtx = null;
+    let analyser = null;
+    let timeBuffer = null;
+    let droneNodes = null;
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+    });
+
+    function startDrone(hz) {
+      if (!audioCtx) return;
+      stopDroneNodes();
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + 0.06);
+      master.connect(audioCtx.destination);
+
+      const partials = [
+        { mult: 1, gain: 0.72 },
+        { mult: 2, gain: 0.22 },
+        { mult: 3, gain: 0.08 }
+      ];
+      const oscs = partials.map(({ mult, gain }) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(hz * mult, audioCtx.currentTime);
+        g.gain.setValueAtTime(gain, audioCtx.currentTime);
+        osc.connect(g);
+        g.connect(master);
+        osc.start();
+        return { osc, mult };
+      });
+      droneNodes = { master, oscs };
+    }
+
+    function updateDroneFreq(hz) {
+      if (!droneNodes || !audioCtx) return;
+      droneNodes.oscs.forEach(({ osc, mult }) => {
+        osc.frequency.setTargetAtTime(hz * mult, audioCtx.currentTime, 0.02);
+      });
+    }
+
+    function stopDroneNodes() {
+      if (!droneNodes || !audioCtx) return;
+      const { master, oscs } = droneNodes;
+      droneNodes = null;
+      try {
+        master.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
+        setTimeout(() => {
+          oscs.forEach(({ osc }) => { try { osc.stop(); } catch (_) {} });
+          master.disconnect();
+        }, 80);
+      } catch (_) {}
+    }
+
+    function stopDrone() {
+      state.playingString = null;
+      stopDroneNodes();
+      renderStrings();
+    }
+
+    function toggleDrone(name, midi) {
+      if (state.playingString === name) {
+        stopDrone();
+      } else {
+        state.playingString = name;
+        startDrone(stringTargetHz(midi));
+        renderStrings();
+      }
+    }
+
+    async function initAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        await audioCtx.resume();
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        const src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 4096;
+        src.connect(analyser);
+        timeBuffer = new Float32Array(analyser.fftSize);
+
+        startOverlay.classList.add('hidden');
+        requestWakeLock();
+        requestAnimationFrame(tick);
+      } catch (err) {
+        startMsg.textContent = 'Microphone access failed. Please allow microphone permission and tap again.';
+      }
+    }
+
+    function tick(now) {
+      if (analyser && timeBuffer) {
+        analyser.getFloatTimeDomainData(timeBuffer);
+        const freq = detectPitchYIN(timeBuffer, audioCtx.sampleRate);
+        if (freq && freq >= 80 && freq <= 1400) {
+          state.recentFrequencies.push(freq);
+        }
+
+        const intervalMs = state.mode === 'tune' ? 200 : 120;
+        const elapsed = now - state.lastUIUpdate;
+
+        if (elapsed >= intervalMs) {
+          if (state.recentFrequencies.length > 0) {
+            const sorted = state.recentFrequencies.slice().sort((a, b) => a - b);
+            const med = sorted[Math.floor(sorted.length / 2)];
+            state.frequency = med;
+            state.isDetecting = true;
+            const res = evaluateFreq(med);
+            state.noteName = res.note;
+            state.cents = res.cents;
+
+            if (state.mode === 'tune') {
+              updateLock(med, res.midi);
+            }
+            state.recentFrequencies.length = 0;
+            state.lastUIUpdate = now;
+            renderPitch();
+          } else if (elapsed >= 350) {
+            if (state.isDetecting || state.lockProgress > 0) {
+              state.isDetecting = false;
+              state.lockSamples.length = 0;
+              state.lockMidi = null;
+              state.lockProgress = 0;
+              renderPitch();
+            }
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function updateLock(medFreq, midi) {
+      if (state.lockMidi !== midi) {
+        state.lockMidi = midi;
+        state.lockSamples = [medFreq];
+        state.hasLockedResult = false;
+        state.lockProgress = 1 / state.lockTargetCount;
+        return;
+      }
+      state.lockSamples.push(medFreq);
+      if (state.lockSamples.length > state.lockTargetCount) {
+        state.lockSamples.shift();
+      }
+      state.lockProgress = Math.min(1, state.lockSamples.length / state.lockTargetCount);
+      if (state.lockSamples.length >= state.lockTargetCount) {
+        const sorted = state.lockSamples.slice().sort((a, b) => a - b);
+        const lockedFreq = sorted[Math.floor(sorted.length / 2)];
+        state.lockedFrequency = lockedFreq;
+        const res = evaluateFreq(lockedFreq);
+        state.lockedNoteName = res.note;
+        state.lockedCents = res.cents;
+        state.hasLockedResult = true;
+      }
+    }
+
+    // Rendering
+    function centsToPercent(cents) {
+      // Maps -50..+50 to 4%..96% to keep dot inside track padding
+      return 4 + ((cents + 50) / 100) * 92;
+    }
+
+    function renderSettings() {
+      a4Label.textContent = `A4 = ${state.referenceA4} Hz`;
+      a4Minus.disabled = state.referenceA4 <= 435;
+      a4Plus.disabled = state.referenceA4 >= 447;
+      btnFifths.textContent = state.usePureFifths ? 'Pure 5ths' : 'Equal';
+      btnTol.textContent = `±${state.toleranceCents}¢`;
+
+      const tolPct = (state.toleranceCents * 2 / 100) * 92;
+      tuneTolBand.style.width = Math.max(4, tolPct) + '%';
+      playTol.style.width = Math.max(5, tolPct) + '%';
+
+      renderStrings();
+      if (state.playingString) {
+        const s = VIOLIN_STRINGS.find(v => v.name === state.playingString);
+        if (s) updateDroneFreq(stringTargetHz(s.midi));
+      }
+      if (state.isDetecting && state.frequency > 0) {
+        const res = evaluateFreq(state.frequency);
+        state.noteName = res.note;
+        state.cents = res.cents;
+      }
+      if (state.hasLockedResult && state.lockedFrequency > 0) {
+        const res = evaluateFreq(state.lockedFrequency);
+        state.lockedNoteName = res.note;
+        state.lockedCents = res.cents;
+      }
+      renderPitch();
+    }
+
+    function renderStrings() {
+      stringsGrid.innerHTML = '';
+      VIOLIN_STRINGS.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'string-btn';
+        const isDrone = state.playingString === s.name;
+        const isDetected = state.isDetecting && state.noteName === s.name;
+        const liveInTune = state.isDetecting && Math.abs(state.cents) <= state.toleranceCents;
+
+        if (isDrone) btn.classList.add('drone-on');
+        else if (isDetected) btn.classList.add(liveInTune ? 'detected-ok' : 'detected-off');
+
+        btn.innerHTML = `<span class="s-name">${s.name}${isDrone ? ' ♪' : ''}</span><span class="s-hz">${stringTargetHz(s.midi).toFixed(1)}</span>`;
+        btn.addEventListener('click', () => toggleDrone(s.name, s.midi));
+        stringsGrid.appendChild(btn);
+      });
+    }
+
+    function renderPitch() {
+      const liveInTune = state.isDetecting && Math.abs(state.cents) <= state.toleranceCents;
+      const lockedInTune = state.hasLockedResult && Math.abs(state.lockedCents) <= state.toleranceCents;
+
+      // App peripheral glow (Play mode only)
+      appEl.classList.remove('glow-green', 'glow-blue', 'glow-orange');
+      if (state.mode === 'play' && state.isDetecting) {
+        if (liveInTune) appEl.classList.add('glow-green');
+        else appEl.classList.add(state.cents < 0 ? 'glow-blue' : 'glow-orange');
+      }
+
+      if (state.mode === 'tune') {
+        const displayNote = state.hasLockedResult ? state.lockedNoteName : (state.isDetecting ? state.noteName : '--');
+        const displayOk = state.hasLockedResult ? lockedInTune : liveInTune;
+        tuneNote.textContent = displayNote;
+        tuneNote.style.color = displayOk ? 'var(--green)' : 'var(--text)';
+
+        if (state.hasLockedResult) {
+          const sign = state.lockedCents >= 0 ? '+' : '';
+          tuneSub.textContent = `Locked: ${state.lockedFrequency.toFixed(1)} Hz (${sign}${state.lockedCents.toFixed(1)}¢)`;
+          tuneSub.style.color = lockedInTune ? 'var(--green)' : 'var(--blue)';
+        } else if (state.isDetecting) {
+          const sign = state.cents >= 0 ? '+' : '';
+          tuneSub.textContent = `Live: ${state.frequency.toFixed(1)} Hz (${sign}${Math.round(state.cents)}¢)`;
+          tuneSub.style.color = 'var(--muted)';
+        } else {
+          tuneSub.textContent = 'Play a note';
+          tuneSub.style.color = 'var(--muted)';
+        }
+
+        lockProgressEl.style.width = state.hasLockedResult ? '0%' : (state.lockProgress * 100) + '%';
+        if (state.hasLockedResult) {
+          dotUpper.style.opacity = '1';
+          dotUpper.style.left = centsToPercent(state.lockedCents) + '%';
+          dotUpper.style.background = lockedInTune ? 'var(--green)' : 'var(--blue)';
+          dotUpper.style.boxShadow = lockedInTune
+            ? '0 0 14px rgba(52, 211, 153, 0.7)'
+            : '0 0 12px rgba(56, 189, 248, 0.6)';
+        } else {
+          dotUpper.style.opacity = '0';
+        }
+
+        dotLower.style.left = (state.isDetecting ? centsToPercent(state.cents) : 50) + '%';
+        dotLower.style.background = state.isDetecting
+          ? (liveInTune ? 'var(--green)' : 'var(--orange)')
+          : 'rgba(255, 255, 255, 0.3)';
+
+        renderStrings();
+      } else {
+        playNote.textContent = state.isDetecting ? state.noteName : '--';
+        playNote.style.color = liveInTune ? 'var(--green)' : 'var(--text)';
+
+        playFlat.classList.toggle('flat-on', state.isDetecting && !liveInTune && state.cents < 0);
+        playSharp.classList.toggle('sharp-on', state.isDetecting && !liveInTune && state.cents > 0);
+
+        playTol.style.background = liveInTune ? 'rgba(52, 211, 153, 0.38)' : 'rgba(52, 211, 153, 0.18)';
+        playDot.style.left = (state.isDetecting ? centsToPercent(state.cents) : 50) + '%';
+        if (!state.isDetecting) {
+          playDot.style.background = 'rgba(255, 255, 255, 0.3)';
+          playDot.style.boxShadow = 'none';
+          playCents.textContent = 'Play';
+          playCents.style.color = 'var(--muted)';
+        } else if (liveInTune) {
+          playDot.style.background = 'var(--green)';
+          playDot.style.boxShadow = '0 0 16px rgba(52, 211, 153, 0.75)';
+          const sign = state.cents >= 0 ? '+' : '';
+          playCents.textContent = `${sign}${Math.round(state.cents)}¢`;
+          playCents.style.color = 'var(--green)';
+        } else {
+          const isFlat = state.cents < 0;
+          playDot.style.background = isFlat ? 'var(--blue)' : 'var(--orange)';
+          playDot.style.boxShadow = isFlat
+            ? '0 0 16px rgba(56, 189, 248, 0.65)'
+            : '0 0 16px rgba(251, 146, 60, 0.65)';
+          const sign = state.cents >= 0 ? '+' : '';
+          playCents.textContent = `${sign}${Math.round(state.cents)}¢`;
+          playCents.style.color = 'var(--muted)';
+        }
+      }
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      btnTune.classList.toggle('active', newMode === 'tune');
+      btnPlay.classList.toggle('active', newMode === 'play');
+      tuneView.classList.toggle('hidden', newMode !== 'tune');
+      playView.classList.toggle('hidden', newMode !== 'play');
+      wmTune.classList.toggle('hidden', newMode !== 'tune');
+      wmPlay.classList.toggle('hidden', newMode !== 'play');
+      if (newMode === 'play') {
+        stopDrone();
+        state.lockSamples.length = 0;
+        state.lockMidi = null;
+        state.lockProgress = 0;
+        state.hasLockedResult = false;
+      }
+      renderPitch();
+    }
+
+    // Event bindings
+    startBtn.addEventListener('click', initAudio);
+    btnTune.addEventListener('click', () => setMode('tune'));
+    btnPlay.addEventListener('click', () => setMode('play'));
+
+    a4Minus.addEventListener('click', () => {
+      state.referenceA4 = Math.max(435, state.referenceA4 - 1);
+      localStorage.setItem('referenceA4', String(state.referenceA4));
+      renderSettings();
+    });
+
+    a4Plus.addEventListener('click', () => {
+      state.referenceA4 = Math.min(447, state.referenceA4 + 1);
+      localStorage.setItem('referenceA4', String(state.referenceA4));
+      renderSettings();
+    });
+
+    btnFifths.addEventListener('click', () => {
+      state.usePureFifths = !state.usePureFifths;
+      localStorage.setItem('usePureFifths', String(state.usePureFifths));
+      renderSettings();
+    });
+
+    btnTol.addEventListener('click', () => {
+      state.toleranceCents = state.toleranceCents === 3 ? 5 : 3;
+      localStorage.setItem('toleranceCents', String(state.toleranceCents));
+      renderSettings();
+    });
+
+    renderSettings();
+  </script>
+</body>
+</html>
