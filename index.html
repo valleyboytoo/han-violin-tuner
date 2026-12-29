@@ -314,18 +314,22 @@
       will-change: transform;
     }
 
-    .wl-debug {
+    .awake-hint {
       font-size: 11px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
+      font-weight: 500;
       color: var(--muted);
       letter-spacing: 0.04em;
       text-align: center;
+      height: 16px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
       flex-shrink: 0;
+      pointer-events: none;
     }
 
-    .wl-debug.ok { color: var(--emerald); }
-    .wl-debug.err { color: var(--crimson); }
+    .awake-hint.visible {
+      opacity: 0.72;
+    }
 
     /* 4. Minimal Footer Brand Signature */
     .footer-brand {
@@ -402,7 +406,7 @@
       </div>
     </div>
 
-    <div id="wlDebug" class="wl-debug">WL: waiting...</div>
+    <div id="awakeHint" class="awake-hint">Tap screen once to keep awake</div>
 
     <div class="footer-brand" aria-label="Hart House Chamber Strings">
       <svg class="footer-mark" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -613,37 +617,30 @@
       return refinedTau > 0 ? sampleRate / refinedTau : null;
     }
 
-    const noSleepVid = document.getElementById('noSleepVid');
-    const wlDebug = document.getElementById('wlDebug');
+    const awakeHint = document.getElementById('awakeHint');
 
-    function setWLDebug(text, cls) {
-      if (!wlDebug) return;
-      wlDebug.textContent = text;
-      wlDebug.className = 'wl-debug' + (cls ? ' ' + cls : '');
+    function showAwakeHint(show) {
+      if (awakeHint) awakeHint.classList.toggle('visible', show);
     }
 
     async function requestWakeLock() {
-      if (noSleepVid && noSleepVid.paused) {
-        noSleepVid.play().catch(() => {});
-      }
       if (!('wakeLock' in navigator) || !navigator.wakeLock) {
-        setWLDebug('WL: unsupported', 'err');
+        showAwakeHint(false);
         return;
       }
       if (wakeLock && !wakeLock.released) {
-        setWLDebug('WL: ON', 'ok');
+        showAwakeHint(false);
         return;
       }
       try {
         const lock = await navigator.wakeLock.request('screen');
         wakeLock = lock;
-        setWLDebug('WL: ON', 'ok');
+        showAwakeHint(false);
         lock.addEventListener('release', () => {
-          setWLDebug('WL: released', 'err');
+          if (document.visibilityState === 'visible') showAwakeHint(true);
         });
-      } catch (err) {
-        const msg = err && err.name ? err.name : String(err);
-        setWLDebug('WL: ' + msg, 'err');
+      } catch (_) {
+        showAwakeHint(true);
       }
     }
 
@@ -842,6 +839,7 @@
 
     a4Minus.addEventListener('click', (e) => {
       e.stopPropagation();
+      requestWakeLock();
       referenceA4 = Math.max(435, referenceA4 - 1);
       localStorage.setItem('referenceA4', String(referenceA4));
       updateA4UI();
@@ -849,6 +847,7 @@
 
     a4Plus.addEventListener('click', (e) => {
       e.stopPropagation();
+      requestWakeLock();
       referenceA4 = Math.min(447, referenceA4 + 1);
       localStorage.setItem('referenceA4', String(referenceA4));
       updateA4UI();
@@ -856,6 +855,7 @@
 
     toneBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      requestWakeLock();
       if (droneNodes) stopA4Tone();
       else startA4Tone();
     });
@@ -871,6 +871,5 @@
       initAudio();
     });
   </script>
-  <video id="noSleepVid" playsinline webkit-playsinline muted loop preload="auto" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;left:-10px;top:-10px;" src="data:video/mp4;base64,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AAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU5LjI3LjEwMAAAAAhmcmVlAAAESm1kYXTeAgBMYXZjNTkuMzcuMTAwAAIwQA4AAAKuBgX//6rcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMDk1IGJhZWU0MDAgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIyIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTEzIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTMgYl9weXJhbWlkPTIgYl9hZGFwdD0xIGJfYmlhcz0wIGRpcmVjdD0xIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MjUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAPZYiEADv//vdOvwKbVMJhAAAACEGaJGxDv/7gAAAACEGeQniF/8GBARggBwAAAAgBnmF0Qr/EgAAAAAgBnmNqQr/EgQAAAA5BmmhJqEFomUwId//+4QEYIAcAAAAKQZ6GRREsL//BgQAAAAgBnqV0Qr/EgQAAAAgBnqdqQr/EgAEYIAcAAAAOQZqsSahBbJlMCHf//uAAAAAKQZ7KRRUsL//BgQAAAAgBnul0Qr/EgAEYIAcAAAAIAZ7rakK/xIAAAAAOQZrwSahBbJlMCG///uEAAAAKQZ8ORRUsL//BgQEYIAcAAAAIAZ8tdEK/xIEAAAAIAZ8vakK/xIAAAAAOQZs0SahBbJlMCGf//uAAAAAKQZ9SRRUsL//BgQEYIAcAAAAIAZ9xdEK/xIAAAAAIAZ9zakK/xIAAAAAOQZt4SahBbJlMCFf//sEBGCAHAAAACkGflkUVLC//wYAAAAAIAZ+1dEK/xIEAAAAIAZ+3akK/xIEBGCAH"></video>
 </body>
 </html>
