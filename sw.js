@@ -1,4 +1,4 @@
-const CACHE_NAME = 'han-violin-tuner-v6';
+const CACHE_NAME = 'han-violin-tuner-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

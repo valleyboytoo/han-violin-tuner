@@ -14,7 +14,7 @@
     :root {
       --bg: #0e1117;
       --surface: #161b24;
-      --border: rgba(229, 181, 92, 0.22);
+      --border: rgba(229, 181, 92, 0.24);
       --ivory: #faf6ee;
       --muted: #9aa3b2;
       --gold: #e5b55c;
@@ -34,7 +34,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 0%, #171d29 0%, var(--bg) 65%);
+      background: radial-gradient(circle at 50% 0%, #181f2c 0%, var(--bg) 68%);
       color: var(--ivory);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
@@ -49,8 +49,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px 0;
+      padding: calc(env(safe-area-inset-top, 16px) + 16px) 16px 0;
     }
 
     /* Top Bar: A4 Calibration + A4 Reference Tone */
@@ -59,7 +58,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
+      flex-shrink: 0;
     }
 
     .a4-group {
@@ -121,35 +121,36 @@
 
     .tone-btn svg { width: 17px; height: 17px; }
 
-    /* Fine Scale Window (-20 to +20) */
+    /* Fine Scale Window (-20 to +20) with generous Cleartune-like breathing room */
     .fine-window {
       position: relative;
       width: 100%;
-      height: 128px;
-      margin-top: 14px;
-      background: linear-gradient(180deg, #181e2a 0%, #121720 100%);
+      height: clamp(150px, 23dvh, 208px);
+      margin-top: clamp(16px, 2.6dvh, 26px);
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #19202d 0%, #121720 100%);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 20px;
       overflow: hidden;
-      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.25);
     }
 
     .fine-acc {
       position: absolute;
-      top: 12px;
-      font-size: 26px;
+      top: 18px;
+      font-size: 32px;
       font-weight: 700;
-      color: rgba(229, 181, 92, 0.38);
+      color: rgba(229, 181, 92, 0.42);
       z-index: 2;
       pointer-events: none;
     }
 
-    .fine-acc.flat  { left: 20px; }
-    .fine-acc.sharp { right: 20px; }
+    .fine-acc.flat  { left: 24px; }
+    .fine-acc.sharp { right: 24px; }
 
     .fine-status {
       position: absolute;
-      top: 12px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 12px;
@@ -164,7 +165,7 @@
       bottom: 0;
       left: 50%;
       width: 720px;
-      height: 82px;
+      height: 104px;
       transform: translateX(-360px);
       transition: transform 0.12s ease-out;
       will-change: transform;
@@ -173,7 +174,7 @@
     /* Fixed Crimson Center Needle (snaps to Emerald when in tune) */
     .fine-needle {
       position: absolute;
-      top: 32px;
+      top: 28px;
       bottom: 0;
       left: 50%;
       width: 3.5px;
@@ -190,7 +191,7 @@
       box-shadow: 0 0 14px rgba(34, 197, 94, 0.9);
     }
 
-    /* Cropped Large Chromatic Wheel (shows ONLY current note + immediate neighbors) */
+    /* Cropped Large Chromatic Wheel + Lower Ensemble Crest */
     .wheel-stage {
       position: relative;
       width: 100%;
@@ -198,7 +199,7 @@
       flex: 1;
       min-height: 290px;
       overflow: hidden;
-      margin-top: 14px;
+      margin-top: clamp(18px, 3dvh, 30px);
     }
 
     /* Fixed Crimson Top Pointer (snaps to Emerald when in tune) */
@@ -238,6 +239,56 @@
       transition: transform 0.14s ease-out;
       will-change: transform;
     }
+
+    /* Stationary Luthier-Style Ensemble Crest in the lower center of the wheel */
+    .crest {
+      position: absolute;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + clamp(20px, 4.5dvh, 46px));
+      transform: translateX(-50%);
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      width: 260px;
+    }
+
+    .crest-art {
+      width: clamp(84px, 22vw, 112px);
+      height: auto;
+      margin-bottom: 10px;
+      opacity: 0.92;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+    }
+
+    .crest-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(15px, 4.2vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      color: var(--ivory);
+      text-transform: uppercase;
+      line-height: 1.25;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .crest-rule {
+      width: 112px;
+      height: 1px;
+      margin: 7px 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(229, 181, 92, 0.75) 50%, transparent 100%);
+    }
+
+    .crest-sub {
+      font-size: clamp(10px, 2.8vw, 11.5px);
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      color: var(--gold);
+      text-transform: uppercase;
+      opacity: 0.92;
+    }
   </style>
 </head>
 <body>
@@ -261,7 +312,7 @@
       <div class="fine-acc flat">♭</div>
       <div id="fineStatus" class="fine-status"></div>
       <div class="fine-acc sharp">♯</div>
-      <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 82"></svg>
+      <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 104"></svg>
       <div id="fineNeedle" class="fine-needle"></div>
     </div>
 
@@ -269,6 +320,39 @@
       <div id="wheelPointer" class="wheel-pointer"></div>
       <div class="wheel-svg-wrap">
         <svg id="wheelSvg" viewBox="0 0 760 760"></svg>
+      </div>
+
+      <!-- Stationary Violin Emblem + Ensemble Name -->
+      <div class="crest" aria-label="Hart House Chamber Strings">
+        <svg class="crest-art" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Four Violin Strings -->
+          <line x1="61" y1="8" x2="61" y2="68" stroke="rgba(229,181,92,0.45)" stroke-width="1"/>
+          <line x1="67" y1="8" x2="67" y2="68" stroke="rgba(229,181,92,0.62)" stroke-width="1"/>
+          <line x1="73" y1="8" x2="73" y2="68" stroke="rgba(229,181,92,0.62)" stroke-width="1"/>
+          <line x1="79" y1="8" x2="79" y2="68" stroke="rgba(229,181,92,0.45)" stroke-width="1"/>
+
+          <!-- Violin Bridge -->
+          <path d="M52 46 C58 37, 82 37, 88 46 L86 52 L77 52 C77 48, 63 48, 63 52 L54 52 Z"
+                stroke="#e5b55c" stroke-width="1.6" fill="rgba(229,181,92,0.12)" stroke-linejoin="round"/>
+          <circle cx="70" cy="44" r="2.2" fill="#e5b55c"/>
+
+          <!-- Left f-hole -->
+          <path d="M40 16 C35 16, 33 21, 36 25 C39 29, 36 45, 31 53 C28 58, 32 64, 37 62 C41 60, 41 55, 38 54"
+                stroke="#e5b55c" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="40.5" cy="18.5" r="2.3" fill="#e5b55c"/>
+          <circle cx="35.5" cy="59.5" r="2.6" fill="#e5b55c"/>
+          <line x1="31" y1="39" x2="39" y2="41" stroke="#e5b55c" stroke-width="1.4" stroke-linecap="round"/>
+
+          <!-- Right f-hole (mirrored) -->
+          <path d="M100 16 C105 16, 107 21, 104 25 C101 29, 104 45, 109 53 C112 58, 108 64, 103 62 C99 60, 99 55, 102 54"
+                stroke="#e5b55c" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="99.5" cy="18.5" r="2.3" fill="#e5b55c"/>
+          <circle cx="104.5" cy="59.5" r="2.6" fill="#e5b55c"/>
+          <line x1="109" y1="39" x2="101" y2="41" stroke="#e5b55c" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <div class="crest-title">Hart House</div>
+        <div class="crest-rule"></div>
+        <div class="crest-sub">Chamber Strings</div>
       </div>
     </div>
   </div>
@@ -317,23 +401,23 @@
         const x = cx + c * pxPerCent;
         const isTen = c % 10 === 0;
         const isFive = c % 5 === 0;
-        const h = isTen ? 36 : (isFive ? 25 : 15);
+        const h = isTen ? 48 : (isFive ? 34 : 22);
         const line = document.createElementNS(ns, 'line');
         line.setAttribute('x1', x);
         line.setAttribute('x2', x);
-        line.setAttribute('y1', 82 - h);
-        line.setAttribute('y2', 82);
-        line.setAttribute('stroke', c === 0 ? '#e5b55c' : (isTen ? 'rgba(250,246,238,0.82)' : 'rgba(250,246,238,0.32)'));
+        line.setAttribute('y1', 104 - h);
+        line.setAttribute('y2', 104);
+        line.setAttribute('stroke', c === 0 ? '#e5b55c' : (isTen ? 'rgba(250,246,238,0.85)' : 'rgba(250,246,238,0.34)'));
         line.setAttribute('stroke-width', c === 0 ? '2.6' : (isTen ? '1.8' : '1'));
         rulerSvg.appendChild(line);
 
         if (isTen && Math.abs(c) <= 40) {
           const txt = document.createElementNS(ns, 'text');
           txt.setAttribute('x', x);
-          txt.setAttribute('y', 32);
+          txt.setAttribute('y', 36);
           txt.setAttribute('text-anchor', 'middle');
-          txt.setAttribute('fill', c === 0 ? '#e5b55c' : 'rgba(250,246,238,0.82)');
-          txt.setAttribute('font-size', '16');
+          txt.setAttribute('fill', c === 0 ? '#e5b55c' : 'rgba(250,246,238,0.85)');
+          txt.setAttribute('font-size', '18');
           txt.setAttribute('font-weight', '600');
           txt.textContent = c === 0 ? '0' : (c > 0 ? `+${c}` : `${c}`);
           rulerSvg.appendChild(txt);
@@ -341,7 +425,7 @@
       }
     })();
 
-    // Large Cropped Chromatic Wheel (warm violin-espresso wood + brass rim)
+    // Large Cropped Chromatic Wheel (warm violin-wood + brass rim)
     (function buildWheel() {
       const ns = 'http://www.w3.org/2000/svg';
       const cx = 380, cy = 380, r = 372;
@@ -369,7 +453,6 @@
       defs.appendChild(grad);
       wheelSvg.appendChild(defs);
 
-      // Wheel disc
       const disc = document.createElementNS(ns, 'circle');
       disc.setAttribute('cx', cx);
       disc.setAttribute('cy', cy);
@@ -379,7 +462,6 @@
       disc.setAttribute('stroke-width', '3');
       wheelSvg.appendChild(disc);
 
-      // Subtle brass inner ring
       const inner = document.createElementNS(ns, 'circle');
       inner.setAttribute('cx', cx);
       inner.setAttribute('cy', cy);
@@ -389,7 +471,6 @@
       inner.setAttribute('stroke-width', '1.5');
       wheelSvg.appendChild(inner);
 
-      // Rim tick marks (every 3 deg = 10 cents; major every 30 deg = semitone)
       for (let deg = 0; deg < 360; deg += 3) {
         const isNote = deg % 30 === 0;
         const isHalf = deg % 15 === 0 && !isNote;
@@ -411,7 +492,6 @@
         wheelSvg.appendChild(tick);
       }
 
-      // 12 Note labels (no octave numbers; large radius ensures only current + neighbors are visible)
       NOTE_LABELS.forEach((label, idx) => {
         const deg = idx * 30;
         const rad = (deg - 90) * Math.PI / 180;
@@ -499,7 +579,6 @@
       }
     });
 
-    // A4 Reference Tone
     function startA4Tone() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -558,7 +637,6 @@
       }
     }
 
-    // Mic Initialization: call getUserMedia FIRST so iOS prompts immediately on open
     async function initAudio() {
       if (audioReady) {
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
