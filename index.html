@@ -314,6 +314,19 @@
       will-change: transform;
     }
 
+    .wl-debug {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .wl-debug.ok { color: var(--emerald); }
+    .wl-debug.err { color: var(--crimson); }
+
     /* 4. Minimal Footer Brand Signature */
     .footer-brand {
       display: flex;
@@ -388,6 +401,8 @@
         </div>
       </div>
     </div>
+
+    <div id="wlDebug" class="wl-debug">WL: waiting...</div>
 
     <div class="footer-brand" aria-label="Hart House Chamber Strings">
       <svg class="footer-mark" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -599,13 +614,36 @@
     }
 
     const noSleepVid = document.getElementById('noSleepVid');
+    const wlDebug = document.getElementById('wlDebug');
 
-    function requestWakeLock() {
-      if ('wakeLock' in navigator) {
-        navigator.wakeLock.request('screen').then((lock) => { wakeLock = lock; }).catch(() => {});
-      }
+    function setWLDebug(text, cls) {
+      if (!wlDebug) return;
+      wlDebug.textContent = text;
+      wlDebug.className = 'wl-debug' + (cls ? ' ' + cls : '');
+    }
+
+    async function requestWakeLock() {
       if (noSleepVid && noSleepVid.paused) {
         noSleepVid.play().catch(() => {});
+      }
+      if (!('wakeLock' in navigator) || !navigator.wakeLock) {
+        setWLDebug('WL: unsupported', 'err');
+        return;
+      }
+      if (wakeLock && !wakeLock.released) {
+        setWLDebug('WL: ON', 'ok');
+        return;
+      }
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        wakeLock = lock;
+        setWLDebug('WL: ON', 'ok');
+        lock.addEventListener('release', () => {
+          setWLDebug('WL: released', 'err');
+        });
+      } catch (err) {
+        const msg = err && err.name ? err.name : String(err);
+        setWLDebug('WL: ' + msg, 'err');
       }
     }
 
