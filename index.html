@@ -54,13 +54,14 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-top: calc(env(safe-area-inset-top, 16px) + 16px);
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 16px) + 18px) 0 calc(env(safe-area-inset-bottom, 16px) + 16px);
     }
 
-    /* Top Bar: A4 Calibration + A4 Reference Tone */
+    /* 1. Top Control Bar */
     .top-bar {
       width: 100%;
-      padding: 0 16px;
+      padding: 0 18px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -127,18 +128,17 @@
 
     .tone-btn svg { width: 17px; height: 17px; }
 
-    /* Fine Scale Window (-20 to +20) */
+    /* 2. Fine Scale Window (-20 to +20) */
     .fine-wrap {
       width: 100%;
-      padding: 0 16px;
-      margin-top: clamp(16px, 2.6dvh, 26px);
+      padding: 0 18px;
       flex-shrink: 0;
     }
 
     .fine-window {
       position: relative;
       width: 100%;
-      height: clamp(150px, 23dvh, 206px);
+      height: clamp(170px, 26dvh, 224px);
       background: linear-gradient(180deg, #19202d 0%, #121720 100%);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -148,7 +148,7 @@
 
     .fine-acc {
       position: absolute;
-      top: 16px;
+      top: 18px;
       font-size: 30px;
       font-weight: 700;
       color: rgba(229, 181, 92, 0.42);
@@ -161,7 +161,7 @@
 
     .fine-status {
       position: absolute;
-      top: 14px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 12px;
@@ -175,8 +175,8 @@
       position: absolute;
       inset: 0;
       overflow: hidden;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-      mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
     }
 
     .ruler-strip {
@@ -184,16 +184,15 @@
       bottom: 0;
       left: 50%;
       width: 720px;
-      height: 104px;
+      height: 112px;
       transform: translateX(-360px);
       transition: transform 0.12s ease-out;
       will-change: transform;
     }
 
-    /* Fixed Crimson Center Needle (snaps to Emerald when in tune) */
     .fine-needle {
       position: absolute;
-      top: 28px;
+      top: 30px;
       bottom: 0;
       left: 50%;
       width: 3.5px;
@@ -210,17 +209,15 @@
       box-shadow: 0 0 14px rgba(34, 197, 94, 0.9);
     }
 
-    /* Full-bleed Chromatic Wheel Stage (shows ONLY current note + immediate neighbors) */
+    /* 3. Cropped Top-Arc Wheel Only (no lower half, no peeking G/B/F/C# letters) */
     .wheel-stage {
       position: relative;
       width: 100%;
-      flex: 1;
-      min-height: 290px;
+      height: 196px;
+      flex-shrink: 0;
       overflow: hidden;
-      margin-top: clamp(18px, 3dvh, 28px);
     }
 
-    /* Fixed Crimson Top Pointer (snaps to Emerald when in tune) */
     .wheel-pointer {
       position: absolute;
       top: 4px;
@@ -241,6 +238,14 @@
       filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.95));
     }
 
+    .wheel-crop {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 0%, #000 76%, transparent 100%);
+    }
+
     .wheel-svg-wrap {
       position: absolute;
       top: 22px;
@@ -258,54 +263,32 @@
       will-change: transform;
     }
 
-    /* Stationary Luthier-Style Ensemble Crest in the lower center of the wheel */
-    .crest {
-      position: absolute;
-      left: 50%;
-      bottom: calc(env(safe-area-inset-bottom, 16px) + clamp(24px, 5dvh, 50px));
-      transform: translateX(-50%);
-      z-index: 4;
+    /* 4. Minimal Footer Brand Signature */
+    .footer-brand {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 6px 18px 2px;
+      opacity: 0.78;
+      flex-shrink: 0;
       pointer-events: none;
-      width: 260px;
     }
 
-    .crest-art {
-      width: clamp(84px, 22vw, 110px);
+    .footer-mark {
+      width: 28px;
       height: auto;
-      margin-bottom: 10px;
-      opacity: 0.92;
-      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+      flex-shrink: 0;
     }
 
-    .crest-title {
+    .footer-text {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(15px, 4.2vw, 18px);
-      font-weight: 600;
-      letter-spacing: 0.18em;
-      color: var(--ivory);
-      text-transform: uppercase;
-      line-height: 1.25;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-    }
-
-    .crest-rule {
-      width: 112px;
-      height: 1px;
-      margin: 7px 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(229, 181, 92, 0.75) 50%, transparent 100%);
-    }
-
-    .crest-sub {
-      font-size: clamp(10px, 2.8vw, 11.5px);
-      font-weight: 600;
-      letter-spacing: 0.28em;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
       color: var(--gold);
       text-transform: uppercase;
-      opacity: 0.92;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -332,7 +315,7 @@
         <div id="fineStatus" class="fine-status"></div>
         <div class="fine-acc sharp">♯</div>
         <div class="ruler-mask">
-          <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 104"></svg>
+          <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 112"></svg>
         </div>
         <div id="fineNeedle" class="fine-needle"></div>
       </div>
@@ -340,37 +323,26 @@
 
     <div class="wheel-stage">
       <div id="wheelPointer" class="wheel-pointer"></div>
-      <div class="wheel-svg-wrap">
-        <svg id="wheelSvg" viewBox="0 0 640 640"></svg>
+      <div class="wheel-crop">
+        <div class="wheel-svg-wrap">
+          <svg id="wheelSvg" viewBox="0 0 640 640"></svg>
+        </div>
       </div>
+    </div>
 
-      <div class="crest" aria-label="Hart House Chamber Strings">
-        <svg class="crest-art" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <line x1="61" y1="8" x2="61" y2="68" stroke="rgba(229,181,92,0.45)" stroke-width="1"/>
-          <line x1="67" y1="8" x2="67" y2="68" stroke="rgba(229,181,92,0.62)" stroke-width="1"/>
-          <line x1="73" y1="8" x2="73" y2="68" stroke="rgba(229,181,92,0.62)" stroke-width="1"/>
-          <line x1="79" y1="8" x2="79" y2="68" stroke="rgba(229,181,92,0.45)" stroke-width="1"/>
-
-          <path d="M52 46 C58 37, 82 37, 88 46 L86 52 L77 52 C77 48, 63 48, 63 52 L54 52 Z"
-                stroke="#e5b55c" stroke-width="1.6" fill="rgba(229,181,92,0.12)" stroke-linejoin="round"/>
-          <circle cx="70" cy="44" r="2.2" fill="#e5b55c"/>
-
-          <path d="M40 16 C35 16, 33 21, 36 25 C39 29, 36 45, 31 53 C28 58, 32 64, 37 62 C41 60, 41 55, 38 54"
-                stroke="#e5b55c" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="40.5" cy="18.5" r="2.3" fill="#e5b55c"/>
-          <circle cx="35.5" cy="59.5" r="2.6" fill="#e5b55c"/>
-          <line x1="31" y1="39" x2="39" y2="41" stroke="#e5b55c" stroke-width="1.4" stroke-linecap="round"/>
-
-          <path d="M100 16 C105 16, 107 21, 104 25 C101 29, 104 45, 109 53 C112 58, 108 64, 103 62 C99 60, 99 55, 102 54"
-                stroke="#e5b55c" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="99.5" cy="18.5" r="2.3" fill="#e5b55c"/>
-          <circle cx="104.5" cy="59.5" r="2.6" fill="#e5b55c"/>
-          <line x1="109" y1="39" x2="101" y2="41" stroke="#e5b55c" stroke-width="1.4" stroke-linecap="round"/>
-        </svg>
-        <div class="crest-title">Hart House</div>
-        <div class="crest-rule"></div>
-        <div class="crest-sub">Chamber Strings</div>
-      </div>
+    <div class="footer-brand" aria-label="Hart House Chamber Strings">
+      <svg class="footer-mark" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="63" y1="10" x2="63" y2="66" stroke="rgba(229,181,92,0.55)" stroke-width="2"/>
+        <line x1="70" y1="10" x2="70" y2="66" stroke="rgba(229,181,92,0.75)" stroke-width="2"/>
+        <line x1="77" y1="10" x2="77" y2="66" stroke="rgba(229,181,92,0.55)" stroke-width="2"/>
+        <path d="M52 46 C58 37, 82 37, 88 46 L86 52 L77 52 C77 48, 63 48, 63 52 L54 52 Z"
+              stroke="#e5b55c" stroke-width="2.4" fill="rgba(229,181,92,0.16)" stroke-linejoin="round"/>
+        <path d="M40 16 C35 16, 33 21, 36 25 C39 29, 36 45, 31 53 C28 58, 32 64, 37 62"
+              stroke="#e5b55c" stroke-width="3" stroke-linecap="round"/>
+        <path d="M100 16 C105 16, 107 21, 104 25 C101 29, 104 45, 109 53 C112 58, 108 64, 103 62"
+              stroke="#e5b55c" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="footer-text">Hart House Chamber Strings</span>
     </div>
   </div>
 
@@ -418,12 +390,12 @@
         const x = cx + c * pxPerCent;
         const isTen = c % 10 === 0;
         const isFive = c % 5 === 0;
-        const h = isTen ? 48 : (isFive ? 34 : 22);
+        const h = isTen ? 52 : (isFive ? 36 : 24);
         const line = document.createElementNS(ns, 'line');
         line.setAttribute('x1', x);
         line.setAttribute('x2', x);
-        line.setAttribute('y1', 104 - h);
-        line.setAttribute('y2', 104);
+        line.setAttribute('y1', 112 - h);
+        line.setAttribute('y2', 112);
         line.setAttribute('stroke', c === 0 ? '#e5b55c' : (isTen ? 'rgba(250,246,238,0.85)' : 'rgba(250,246,238,0.34)'));
         line.setAttribute('stroke-width', c === 0 ? '2.6' : (isTen ? '1.8' : '1'));
         rulerSvg.appendChild(line);
@@ -431,7 +403,7 @@
         if (isTen && Math.abs(c) <= 40) {
           const txt = document.createElementNS(ns, 'text');
           txt.setAttribute('x', x);
-          txt.setAttribute('y', 36);
+          txt.setAttribute('y', 38);
           txt.setAttribute('text-anchor', 'middle');
           txt.setAttribute('fill', c === 0 ? '#e5b55c' : 'rgba(250,246,238,0.85)');
           txt.setAttribute('font-size', '18');
@@ -442,7 +414,7 @@
       }
     })();
 
-    // Proportioned Chromatic Wheel (640px dia: neighbor notes sit cleanly under their own gold ticks)
+    // Top-Arc Chromatic Wheel (640px dia; cropped to top 196px so ONLY current + immediate neighbors appear)
     (function buildWheel() {
       const ns = 'http://www.w3.org/2000/svg';
       const cx = 320, cy = 320, r = 314;
@@ -479,7 +451,6 @@
       disc.setAttribute('stroke-width', '2.5');
       wheelSvg.appendChild(disc);
 
-      // Rim tick marks (every 3 deg = 10 cents; major every 30 deg = semitone)
       for (let deg = 0; deg < 360; deg += 3) {
         const isNote = deg % 30 === 0;
         const isHalf = deg % 15 === 0 && !isNote;
@@ -501,7 +472,6 @@
         wheelSvg.appendChild(tick);
       }
 
-      // 12 Note labels positioned tightly under their semitone ticks
       NOTE_LABELS.forEach((label, idx) => {
         const deg = idx * 30;
         const rad = (deg - 90) * Math.PI / 180;
