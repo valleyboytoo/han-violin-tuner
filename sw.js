@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hhcs-tuner-v12';
+const CACHE_NAME = 'hhcs-tuner-v14';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

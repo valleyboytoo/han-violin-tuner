@@ -161,14 +161,33 @@
 
     .fine-status {
       position: absolute;
-      top: 16px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
-      color: var(--muted);
-      z-index: 2;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      color: var(--ivory);
+      background: rgba(14, 17, 23, 0.72);
+      border: 1px solid rgba(229, 181, 92, 0.22);
+      border-radius: 10px;
+      padding: 4px 12px;
+      min-width: 86px;
+      text-align: center;
+      z-index: 5;
       white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .fine-status.visible {
+      opacity: 1;
+    }
+
+    .fine-status.muted {
+      color: var(--muted);
+      font-size: 12px;
     }
 
     .fine-track {
@@ -218,7 +237,7 @@
     /* Moving Needle (hidden when silent or out of ±25¢ range) */
     .fine-needle {
       position: absolute;
-      top: 24px;
+      top: 44px;
       bottom: 0;
       left: 50%;
       width: 4px;
@@ -400,10 +419,13 @@
 
     let referenceA4 = Number(localStorage.getItem('referenceA4')) || 442;
     let audioCtx = null;
+    let micStream = null;
+    let micSource = null;
     let analyser = null;
     let timeBuffer = null;
     let audioReady = false;
     let audioStarting = false;
+    let tickStarted = false;
     let droneNodes = null;
     let wakeLock = null;
 
@@ -576,18 +598,40 @@
       return refinedTau > 0 ? sampleRate / refinedTau : null;
     }
 
+    const noSleepVid = document.getElementById('noSleepVid');
+
     function requestWakeLock() {
       if ('wakeLock' in navigator) {
         navigator.wakeLock.request('screen').then((lock) => { wakeLock = lock; }).catch(() => {});
+      }
+      if (noSleepVid && noSleepVid.paused) {
+        noSleepVid.play().catch(() => {});
+      }
+    }
+
+    function isMicLive() {
+      return !!(micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live'));
+    }
+
+    function recoverAudio() {
+      requestWakeLock();
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (!audioReady || !isMicLive()) {
+        audioReady = false;
+        initAudio();
       }
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        requestWakeLock();
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        recoverAudio();
       }
     });
+
+    window.addEventListener('pageshow', recoverAudio);
+    window.addEventListener('focus', recoverAudio);
 
     function startA4Tone() {
       if (!audioCtx) {
@@ -648,36 +692,57 @@
     }
 
     async function initAudio() {
-      if (audioReady) {
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (audioReady && isMicLive()) {
+        if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
         return;
       }
       if (audioStarting) return;
       audioStarting = true;
 
       try {
+        if (micSource) {
+          try { micSource.disconnect(); } catch (_) {}
+          micSource = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+          micStream = null;
+        }
+
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
+        micStream = stream;
+        stream.getAudioTracks().forEach((track) => {
+          track.onended = () => {
+            audioReady = false;
+          };
+        });
 
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AC();
+        if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AC();
         audioCtx.resume().catch(() => {});
 
-        const src = audioCtx.createMediaStreamSource(stream);
+        micSource = audioCtx.createMediaStreamSource(stream);
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 4096;
-        src.connect(analyser);
+        micSource.connect(analyser);
         timeBuffer = new Float32Array(analyser.fftSize);
 
         audioReady = true;
         audioStarting = false;
         fineStatus.textContent = '';
+        fineStatus.className = 'fine-status';
         requestWakeLock();
-        requestAnimationFrame(tick);
+        if (!tickStarted) {
+          tickStarted = true;
+          requestAnimationFrame(tick);
+        }
       } catch (_) {
+        audioReady = false;
         audioStarting = false;
         fineStatus.textContent = 'Tap to allow microphone';
+        fineStatus.className = 'fine-status visible muted';
       }
     }
 
@@ -703,6 +768,9 @@
             lastUpdate = now;
             isDetecting = true;
 
+            fineStatus.textContent = `${med.toFixed(1)} Hz`;
+            fineStatus.className = 'fine-status visible';
+
             const midiFloat = 69 + 12 * Math.log2(med / referenceA4);
             const nearestMidi = Math.round(midiFloat);
             const cents = (midiFloat - nearestMidi) * 100;
@@ -726,6 +794,7 @@
           } else if (elapsed >= 400 && isDetecting) {
             isDetecting = false;
             fineNeedle.classList.remove('visible');
+            fineStatus.classList.remove('visible');
             setInTuneState(false);
           }
         }
@@ -753,15 +822,17 @@
       else startA4Tone();
     });
 
-    document.addEventListener('pointerdown', () => {
-      requestWakeLock();
-      initAudio();
-    }, { passive: true });
+    function onUserGesture() {
+      recoverAudio();
+    }
+    document.addEventListener('click', onUserGesture, { passive: true });
+    document.addEventListener('touchend', onUserGesture, { passive: true });
 
     window.addEventListener('load', () => {
       updateA4UI();
       initAudio();
     });
   </script>
+  <video id="noSleepVid" playsinline webkit-playsinline muted loop preload="auto" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;left:-10px;top:-10px;" src="data:video/mp4;base64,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AAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU5LjI3LjEwMAAAAAhmcmVlAAAESm1kYXTeAgBMYXZjNTkuMzcuMTAwAAIwQA4AAAKuBgX//6rcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMDk1IGJhZWU0MDAgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIyIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTEzIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTMgYl9weXJhbWlkPTIgYl9hZGFwdD0xIGJfYmlhcz0wIGRpcmVjdD0xIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MjUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAPZYiEADv//vdOvwKbVMJhAAAACEGaJGxDv/7gAAAACEGeQniF/8GBARggBwAAAAgBnmF0Qr/EgAAAAAgBnmNqQr/EgQAAAA5BmmhJqEFomUwId//+4QEYIAcAAAAKQZ6GRREsL//BgQAAAAgBnqV0Qr/EgQAAAAgBnqdqQr/EgAEYIAcAAAAOQZqsSahBbJlMCHf//uAAAAAKQZ7KRRUsL//BgQAAAAgBnul0Qr/EgAEYIAcAAAAIAZ7rakK/xIAAAAAOQZrwSahBbJlMCG///uEAAAAKQZ8ORRUsL//BgQEYIAcAAAAIAZ8tdEK/xIEAAAAIAZ8vakK/xIAAAAAOQZs0SahBbJlMCGf//uAAAAAKQZ9SRRUsL//BgQEYIAcAAAAIAZ9xdEK/xIAAAAAIAZ9zakK/xIAAAAAOQZt4SahBbJlMCFf//sEBGCAHAAAACkGflkUVLC//wYAAAAAIAZ+1dEK/xIEAAAAIAZ+3akK/xIEBGCAH"></video>
 </body>
 </html>
