@@ -6,20 +6,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Han Tuner" />
-  <meta name="theme-color" content="#0d0f14" />
+  <meta name="theme-color" content="#0e1117" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-512.png" />
   <title>Han Violin Tuner</title>
   <style>
     :root {
-      --bg: #0d0f14;
-      --surface: #171b24;
-      --border: rgba(255, 255, 255, 0.10);
-      --text: #f3f5f8;
-      --muted: #8b93a6;
-      --green: #34d399;
-      --amber: #fb923c;
-      --blue: #38bdf8;
+      --bg: #0e1117;
+      --surface: #161b24;
+      --border: rgba(229, 181, 92, 0.22);
+      --ivory: #faf6ee;
+      --muted: #9aa3b2;
+      --gold: #e5b55c;
+      --crimson: #ef4444;
+      --emerald: #22c55e;
     }
 
     * {
@@ -34,8 +34,8 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      background: radial-gradient(circle at 50% 0%, #171d29 0%, var(--bg) 65%);
+      color: var(--ivory);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
@@ -43,16 +43,17 @@
     .app {
       width: 100%;
       height: 100%;
-      max-width: 480px;
+      height: 100dvh;
+      max-width: 430px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: calc(env(safe-area-inset-top, 14px) + 14px) 18px calc(env(safe-area-inset-bottom, 12px) + 8px);
+      padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px 0;
     }
 
-    /* Top Bar: A4 = 442 Hz + single A4 Tone button */
+    /* Top Bar: A4 Calibration + A4 Reference Tone */
     .top-bar {
       width: 100%;
       display: flex;
@@ -67,7 +68,7 @@
       gap: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 5px 8px;
     }
 
@@ -75,15 +76,15 @@
       width: 34px;
       height: 34px;
       border: none;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
+      border-radius: 9px;
+      background: rgba(250, 246, 238, 0.08);
+      color: var(--ivory);
       font-size: 18px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .step-btn:active { background: rgba(255, 255, 255, 0.16); }
+    .step-btn:active { background: rgba(229, 181, 92, 0.24); }
     .step-btn:disabled { opacity: 0.3; cursor: default; }
 
     .a4-label {
@@ -92,55 +93,59 @@
       font-variant-numeric: tabular-nums;
       min-width: 96px;
       text-align: center;
+      color: var(--gold);
     }
 
     .tone-btn {
       height: 46px;
-      padding: 0 14px;
-      border-radius: 12px;
+      padding: 0 15px;
+      border-radius: 14px;
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
+      color: var(--ivory);
+      font-size: 15px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       gap: 6px;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .tone-btn.active {
-      background: rgba(52, 211, 153, 0.22);
-      border-color: var(--green);
-      color: var(--green);
+      background: rgba(229, 181, 92, 0.20);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 14px rgba(229, 181, 92, 0.28);
     }
 
     .tone-btn svg { width: 17px; height: 17px; }
 
-    /* Fine Scale Window (-20 to +20 moving ruler under fixed center needle) */
+    /* Fine Scale Window (-20 to +20) */
     .fine-window {
       position: relative;
       width: 100%;
-      height: 122px;
-      background: var(--surface);
+      height: 128px;
+      margin-top: 14px;
+      background: linear-gradient(180deg, #181e2a 0%, #121720 100%);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
     }
 
     .fine-acc {
       position: absolute;
-      top: 14px;
+      top: 12px;
       font-size: 26px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.22);
+      color: rgba(229, 181, 92, 0.38);
       z-index: 2;
       pointer-events: none;
     }
 
-    .fine-acc.flat  { left: 22px; }
-    .fine-acc.sharp { right: 22px; }
+    .fine-acc.flat  { left: 20px; }
+    .fine-acc.sharp { right: 20px; }
 
     .fine-status {
       position: absolute;
@@ -159,90 +164,71 @@
       bottom: 0;
       left: 50%;
       width: 720px;
-      height: 80px;
-      transform: translateX(-50%);
+      height: 82px;
+      transform: translateX(-360px);
       transition: transform 0.12s ease-out;
       will-change: transform;
     }
 
-    /* Fixed vertical center needle */
+    /* Fixed Crimson Center Needle (snaps to Emerald when in tune) */
     .fine-needle {
       position: absolute;
-      top: 34px;
+      top: 32px;
       bottom: 0;
       left: 50%;
-      width: 3px;
+      width: 3.5px;
       transform: translateX(-50%);
-      background: var(--muted);
+      background: var(--crimson);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
       border-radius: 2px;
       z-index: 3;
       transition: background 0.12s ease, box-shadow 0.12s ease;
     }
 
     .fine-needle.in-tune {
-      background: var(--green);
-      box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+      background: var(--emerald);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.9);
     }
 
-    .fine-needle.flat {
-      background: var(--blue);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
-    }
-
-    .fine-needle.sharp {
-      background: var(--amber);
-      box-shadow: 0 0 10px rgba(251, 146, 60, 0.6);
-    }
-
-    /* Rotating Chromatic Wheel Container */
+    /* Cropped Large Chromatic Wheel (shows ONLY current note + immediate neighbors) */
     .wheel-stage {
       position: relative;
       width: 100%;
+      max-width: 400px;
       flex: 1;
       min-height: 290px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
       overflow: hidden;
-      margin-top: 10px;
+      margin-top: 14px;
     }
 
-    /* Fixed top center triangle pointer */
+    /* Fixed Crimson Top Pointer (snaps to Emerald when in tune) */
     .wheel-pointer {
       position: absolute;
-      top: 10px;
+      top: 4px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 5;
       width: 0;
       height: 0;
-      border-left: 13px solid transparent;
-      border-right: 13px solid transparent;
-      border-top: 26px solid var(--muted);
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 28px solid var(--crimson);
+      filter: drop-shadow(0 2px 8px rgba(239, 68, 68, 0.65));
       transition: border-top-color 0.12s ease, filter 0.12s ease;
     }
 
     .wheel-pointer.in-tune {
-      border-top-color: var(--green);
-      filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.85));
-    }
-
-    .wheel-pointer.flat {
-      border-top-color: var(--blue);
-    }
-
-    .wheel-pointer.sharp {
-      border-top-color: var(--amber);
+      border-top-color: var(--emerald);
+      filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.95));
     }
 
     .wheel-svg-wrap {
       position: absolute;
       top: 22px;
       left: 50%;
-      width: 560px;
-      height: 560px;
-      margin-left: -280px;
+      width: 760px;
+      height: 760px;
+      margin-left: -380px;
     }
 
     #wheelSvg {
@@ -256,7 +242,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top Bar: A4 Calibration + A4 Tone Button -->
     <div class="top-bar">
       <div class="a4-group">
         <button id="a4Minus" class="step-btn" type="button">-</button>
@@ -265,27 +250,25 @@
       </div>
 
       <button id="toneBtn" class="tone-btn" type="button" aria-label="Play A4 tone">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6" />
         </svg>
         A4
       </button>
     </div>
 
-    <!-- Fine Scale (-20 to +20) -->
     <div class="fine-window">
       <div class="fine-acc flat">♭</div>
-      <div id="fineStatus" class="fine-status">Tap to allow microphone</div>
+      <div id="fineStatus" class="fine-status"></div>
       <div class="fine-acc sharp">♯</div>
-      <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 80"></svg>
+      <svg id="rulerSvg" class="ruler-strip" viewBox="0 0 720 82"></svg>
       <div id="fineNeedle" class="fine-needle"></div>
     </div>
 
-    <!-- Rotating Chromatic Wheel -->
     <div class="wheel-stage">
       <div id="wheelPointer" class="wheel-pointer"></div>
       <div class="wheel-svg-wrap">
-        <svg id="wheelSvg" viewBox="0 0 560 560"></svg>
+        <svg id="wheelSvg" viewBox="0 0 760 760"></svg>
       </div>
     </div>
   </div>
@@ -312,7 +295,7 @@
 
     let recentFreqs = [];
     let lastUpdate = 0;
-    let currentAngle = -270; // Start parked on A (index 9 * 30 = 270)
+    let currentAngle = -270; // Start parked on A
     let isDetecting = false;
 
     const a4Minus = document.getElementById('a4Minus');
@@ -325,7 +308,7 @@
     const wheelSvg = document.getElementById('wheelSvg');
     const wheelPointer = document.getElementById('wheelPointer');
 
-    // Build Fine Ruler SVG (-50 to +50 cents, 6px per cent => center at x=360)
+    // Fine Ruler (-50 to +50 cents, 6px/cent)
     (function buildRuler() {
       const ns = 'http://www.w3.org/2000/svg';
       const cx = 360;
@@ -334,14 +317,14 @@
         const x = cx + c * pxPerCent;
         const isTen = c % 10 === 0;
         const isFive = c % 5 === 0;
-        const h = isTen ? 34 : (isFive ? 24 : 15);
+        const h = isTen ? 36 : (isFive ? 25 : 15);
         const line = document.createElementNS(ns, 'line');
         line.setAttribute('x1', x);
         line.setAttribute('x2', x);
-        line.setAttribute('y1', 80 - h);
-        line.setAttribute('y2', 80);
-        line.setAttribute('stroke', c === 0 ? '#34d399' : (isTen ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.32)'));
-        line.setAttribute('stroke-width', c === 0 ? '2.5' : (isTen ? '1.8' : '1'));
+        line.setAttribute('y1', 82 - h);
+        line.setAttribute('y2', 82);
+        line.setAttribute('stroke', c === 0 ? '#e5b55c' : (isTen ? 'rgba(250,246,238,0.82)' : 'rgba(250,246,238,0.32)'));
+        line.setAttribute('stroke-width', c === 0 ? '2.6' : (isTen ? '1.8' : '1'));
         rulerSvg.appendChild(line);
 
         if (isTen && Math.abs(c) <= 40) {
@@ -349,8 +332,8 @@
           txt.setAttribute('x', x);
           txt.setAttribute('y', 32);
           txt.setAttribute('text-anchor', 'middle');
-          txt.setAttribute('fill', c === 0 ? '#34d399' : 'rgba(255,255,255,0.75)');
-          txt.setAttribute('font-size', '15');
+          txt.setAttribute('fill', c === 0 ? '#e5b55c' : 'rgba(250,246,238,0.82)');
+          txt.setAttribute('font-size', '16');
           txt.setAttribute('font-weight', '600');
           txt.textContent = c === 0 ? '0' : (c > 0 ? `+${c}` : `${c}`);
           rulerSvg.appendChild(txt);
@@ -358,36 +341,59 @@
       }
     })();
 
-    // Build Chromatic Wheel SVG (12 notes, 30° each, no octave numbers)
+    // Large Cropped Chromatic Wheel (warm violin-espresso wood + brass rim)
     (function buildWheel() {
       const ns = 'http://www.w3.org/2000/svg';
-      const cx = 280, cy = 280, r = 274;
+      const cx = 380, cy = 380, r = 372;
+
+      const defs = document.createElementNS(ns, 'defs');
+      const grad = document.createElementNS(ns, 'radialGradient');
+      grad.setAttribute('id', 'wheelWood');
+      grad.setAttribute('cx', '50%');
+      grad.setAttribute('cy', '50%');
+      grad.setAttribute('r', '50%');
+
+      const s1 = document.createElementNS(ns, 'stop');
+      s1.setAttribute('offset', '0%');
+      s1.setAttribute('stop-color', '#261e1a');
+      const s2 = document.createElementNS(ns, 'stop');
+      s2.setAttribute('offset', '78%');
+      s2.setAttribute('stop-color', '#1c1614');
+      const s3 = document.createElementNS(ns, 'stop');
+      s3.setAttribute('offset', '100%');
+      s3.setAttribute('stop-color', '#14100f');
+
+      grad.appendChild(s1);
+      grad.appendChild(s2);
+      grad.appendChild(s3);
+      defs.appendChild(grad);
+      wheelSvg.appendChild(defs);
 
       // Wheel disc
       const disc = document.createElementNS(ns, 'circle');
       disc.setAttribute('cx', cx);
       disc.setAttribute('cy', cy);
       disc.setAttribute('r', r);
-      disc.setAttribute('fill', '#171b24');
-      disc.setAttribute('stroke', 'rgba(255,255,255,0.16)');
-      disc.setAttribute('stroke-width', '2');
+      disc.setAttribute('fill', 'url(#wheelWood)');
+      disc.setAttribute('stroke', 'rgba(229, 181, 92, 0.52)');
+      disc.setAttribute('stroke-width', '3');
       wheelSvg.appendChild(disc);
 
-      // Inner subtle ring
+      // Subtle brass inner ring
       const inner = document.createElementNS(ns, 'circle');
       inner.setAttribute('cx', cx);
       inner.setAttribute('cy', cy);
-      inner.setAttribute('r', r - 48);
+      inner.setAttribute('r', r - 56);
       inner.setAttribute('fill', 'none');
-      inner.setAttribute('stroke', 'rgba(255,255,255,0.06)');
+      inner.setAttribute('stroke', 'rgba(229, 181, 92, 0.14)');
       inner.setAttribute('stroke-width', '1.5');
       wheelSvg.appendChild(inner);
 
-      // Rim tick marks (every 3° = 10 cents; major every 30° = semitone)
+      // Rim tick marks (every 3 deg = 10 cents; major every 30 deg = semitone)
       for (let deg = 0; deg < 360; deg += 3) {
         const isNote = deg % 30 === 0;
         const isHalf = deg % 15 === 0 && !isNote;
-        const len = isNote ? 30 : (isHalf ? 20 : 12);
+        const len = isNote ? 36 : (isHalf ? 24 : 15);
         const rad = (deg - 90) * Math.PI / 180;
         const x1 = cx + (r - 6) * Math.cos(rad);
         const y1 = cy + (r - 6) * Math.sin(rad);
@@ -399,17 +405,17 @@
         tick.setAttribute('y1', y1);
         tick.setAttribute('x2', x2);
         tick.setAttribute('y2', y2);
-        tick.setAttribute('stroke', isNote ? '#f3f5f8' : 'rgba(255,255,255,0.36)');
-        tick.setAttribute('stroke-width', isNote ? '3' : (isHalf ? '2' : '1.2'));
+        tick.setAttribute('stroke', isNote ? '#e5b55c' : (isHalf ? 'rgba(250,246,238,0.62)' : 'rgba(250,246,238,0.34)'));
+        tick.setAttribute('stroke-width', isNote ? '3.4' : (isHalf ? '2.2' : '1.4'));
         tick.setAttribute('stroke-linecap', 'round');
         wheelSvg.appendChild(tick);
       }
 
-      // 12 Note labels (no octave numbers)
+      // 12 Note labels (no octave numbers; large radius ensures only current + neighbors are visible)
       NOTE_LABELS.forEach((label, idx) => {
         const deg = idx * 30;
         const rad = (deg - 90) * Math.PI / 180;
-        const lr = r - 86;
+        const lr = r - 104;
         const x = cx + lr * Math.cos(rad);
         const y = cy + lr * Math.sin(rad);
 
@@ -418,8 +424,8 @@
         txt.setAttribute('y', y);
         txt.setAttribute('text-anchor', 'middle');
         txt.setAttribute('dominant-baseline', 'central');
-        txt.setAttribute('fill', '#f3f5f8');
-        txt.setAttribute('font-size', '44');
+        txt.setAttribute('fill', '#faf6ee');
+        txt.setAttribute('font-size', '56');
         txt.setAttribute('font-weight', '800');
         txt.setAttribute('transform', `rotate(${deg} ${x} ${y})`);
         txt.textContent = label;
@@ -480,7 +486,6 @@
       return refinedTau > 0 ? sampleRate / refinedTau : null;
     }
 
-    // Wake Lock (clean, simple)
     function requestWakeLock() {
       if ('wakeLock' in navigator) {
         navigator.wakeLock.request('screen').then((lock) => { wakeLock = lock; }).catch(() => {});
@@ -553,7 +558,7 @@
       }
     }
 
-    // Mic Initialization
+    // Mic Initialization: call getUserMedia FIRST so iOS prompts immediately on open
     async function initAudio() {
       if (audioReady) {
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
@@ -563,13 +568,13 @@
       audioStarting = true;
 
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AC();
-        await audioCtx.resume();
-
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
+
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        audioCtx.resume().catch(() => {});
 
         const src = audioCtx.createMediaStreamSource(stream);
         analyser = audioCtx.createAnalyser();
@@ -588,9 +593,9 @@
       }
     }
 
-    function setPointerState(stateClass) {
-      fineNeedle.className = 'fine-needle' + (stateClass ? ' ' + stateClass : '');
-      wheelPointer.className = 'wheel-pointer' + (stateClass ? ' ' + stateClass : '');
+    function setInTuneState(inTune) {
+      fineNeedle.classList.toggle('in-tune', inTune);
+      wheelPointer.classList.toggle('in-tune', inTune);
     }
 
     function tick(now) {
@@ -614,29 +619,24 @@
             const nearestMidi = Math.round(midiFloat);
             const cents = Math.max(-50, Math.min(50, (midiFloat - nearestMidi) * 100));
 
-            // Slide fine ruler so detected cents sit under the fixed center needle (6px per cent)
             rulerSvg.style.transform = `translateX(${-360 - cents * 6}px)`;
 
-            // Rotate chromatic wheel along shortest path
             const notePos = ((midiFloat % 12) + 12) % 12;
             const targetMod = -notePos * 30;
             let delta = ((targetMod - currentAngle) % 360 + 540) % 360 - 180;
             currentAngle += delta;
             wheelSvg.style.transform = `rotate(${currentAngle}deg)`;
 
-            // Color fixed pointer & needle
-            if (Math.abs(cents) <= IN_TUNE_CENTS) setPointerState('in-tune');
-            else setPointerState(cents < 0 ? 'flat' : 'sharp');
+            setInTuneState(Math.abs(cents) <= IN_TUNE_CENTS);
           } else if (elapsed >= 400 && isDetecting) {
             isDetecting = false;
-            setPointerState('');
+            setInTuneState(false);
           }
         }
       }
       requestAnimationFrame(tick);
     }
 
-    // Controls
     a4Minus.addEventListener('click', (e) => {
       e.stopPropagation();
       referenceA4 = Math.max(435, referenceA4 - 1);
@@ -657,10 +657,10 @@
       else startA4Tone();
     });
 
-    document.addEventListener('click', () => {
+    document.addEventListener('pointerdown', () => {
       requestWakeLock();
       initAudio();
-    });
+    }, { passive: true });
 
     window.addEventListener('load', () => {
       updateA4UI();
