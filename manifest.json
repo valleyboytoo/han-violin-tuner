@@ -1,13 +1,13 @@
 {
-  "name": "Han Violin Tuner",
-  "short_name": "Han Tuner",
-  "description": "Precision violin tuner with Tune and Play modes",
+  "name": "HHCS Tuner",
+  "short_name": "HHCS Tuner",
+  "description": "Violin tuner for Hart House Chamber Strings",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0f14",
-  "theme_color": "#0d0f14",
+  "background_color": "#0e1117",
+  "theme_color": "#0e1117",
   "icons": [
     {
       "src": "./icon-512.png",
