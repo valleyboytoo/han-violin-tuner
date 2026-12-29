@@ -1,8 +1,12 @@
-const CACHE_NAME = 'hhcs-tuner-v9';
+const CACHE_NAME = 'hhcs-tuner-v10';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(ASSETS.map((url) => fetch(url, { cache: 'no-cache' }).then((res) => cache.put(url, res))))
+    )
+  );
   self.skipWaiting();
 });
 
@@ -17,7 +21,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
