@@ -55,7 +55,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: calc(env(safe-area-inset-top, 16px) + 18px) 0 calc(env(safe-area-inset-bottom, 16px) + 16px);
+      padding: calc(env(safe-area-inset-top, 16px) + 18px) 0 calc(env(safe-area-inset-bottom, 16px) + 18px);
     }
 
     /* 1. Top Control Bar */
@@ -138,7 +138,7 @@
     .fine-window {
       position: relative;
       width: 100%;
-      height: clamp(174px, 26dvh, 224px);
+      height: clamp(174px, 25dvh, 220px);
       background: linear-gradient(180deg, #19202d 0%, #121720 100%);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -181,14 +181,7 @@
       transition: opacity 0.15s ease;
     }
 
-    .fine-status.visible {
-      opacity: 1;
-    }
-
-    .fine-status.muted {
-      color: var(--muted);
-      font-size: 12px;
-    }
+    .fine-status.visible { opacity: 1; }
 
     .fine-track {
       position: absolute;
@@ -234,7 +227,6 @@
       display: block;
     }
 
-    /* Moving Needle (hidden when silent or out of ±25¢ range) */
     .fine-needle {
       position: absolute;
       top: 44px;
@@ -251,20 +243,18 @@
       will-change: left, opacity;
     }
 
-    .fine-needle.visible {
-      opacity: 1;
-    }
+    .fine-needle.visible { opacity: 1; }
 
     .fine-needle.in-tune {
       background: var(--emerald);
       box-shadow: 0 0 16px rgba(34, 197, 94, 0.95);
     }
 
-    /* 3. Cropped Top-Arc Wheel Only (no lower half, no peeking G/B/F/C# letters) */
+    /* 3. Cropped Top-Arc Wheel Only (large 64px chromatic note letters) */
     .wheel-stage {
       position: relative;
       width: 100%;
-      height: 196px;
+      height: 204px;
       flex-shrink: 0;
       overflow: hidden;
     }
@@ -314,49 +304,110 @@
       will-change: transform;
     }
 
-    .awake-hint {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-      text-align: center;
-      height: 16px;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      flex-shrink: 0;
-      pointer-events: none;
-    }
-
-    .awake-hint.visible {
-      opacity: 0.72;
-    }
-
-    /* 4. Minimal Footer Brand Signature */
+    /* 4. Larger Footer Brand Signature */
     .footer-brand {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      padding: 6px 18px 2px;
-      opacity: 0.78;
+      gap: 11px;
+      padding: 8px 18px 4px;
+      opacity: 0.92;
       flex-shrink: 0;
       pointer-events: none;
     }
 
     .footer-mark {
-      width: 28px;
+      width: 38px;
       height: auto;
       flex-shrink: 0;
     }
 
     .footer-text {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.2em;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
       color: var(--gold);
       text-transform: uppercase;
       white-space: nowrap;
+    }
+
+    /* Pure-Affordance Tactile Power Overlay (zero text) */
+    .power-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 12, 17, 0.72);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    .power-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes pulseRing {
+      0%   { transform: scale(1);    opacity: 0.55; }
+      70%  { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+
+    .power-btn-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .power-btn-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid rgba(229, 181, 92, 0.55);
+      animation: pulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    .power-btn {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 2px solid rgba(229, 181, 92, 0.65);
+      background: radial-gradient(circle at 35% 30%, #272d3a 0%, #141821 70%, #0d1016 100%);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(229, 181, 92, 0.18),
+        inset 0 2px 3px rgba(255, 255, 255, 0.14),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .power-btn:active {
+      transform: scale(0.93);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.7),
+        0 0 36px rgba(229, 181, 92, 0.38),
+        inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .power-btn svg {
+      width: 44px;
+      height: 44px;
+      color: var(--gold);
+      filter: drop-shadow(0 0 10px rgba(229, 181, 92, 0.55));
     }
   </style>
 </head>
@@ -406,8 +457,6 @@
       </div>
     </div>
 
-    <div id="awakeHint" class="awake-hint">Tap screen once to keep awake</div>
-
     <div class="footer-brand" aria-label="Hart House Chamber Strings">
       <svg class="footer-mark" viewBox="0 0 140 76" fill="none" xmlns="http://www.w3.org/2000/svg">
         <line x1="63" y1="10" x2="63" y2="66" stroke="rgba(229,181,92,0.55)" stroke-width="2"/>
@@ -421,6 +470,18 @@
               stroke="#e5b55c" stroke-width="3" stroke-linecap="round"/>
       </svg>
       <span class="footer-text">Hart House Chamber Strings</span>
+    </div>
+  </div>
+
+  <!-- Tactile Power Button Overlay (pure affordance, no text) -->
+  <div id="powerOverlay" class="power-overlay">
+    <div class="power-btn-wrap">
+      <button id="powerBtn" class="power-btn" type="button" aria-label="Power On">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M12 3v8" />
+          <path d="M6.4 6.6a8 8 0 1 0 11.2 0" />
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -463,6 +524,8 @@
     const rulerSvg = document.getElementById('rulerSvg');
     const wheelSvg = document.getElementById('wheelSvg');
     const wheelPointer = document.getElementById('wheelPointer');
+    const powerOverlay = document.getElementById('powerOverlay');
+    const powerBtn = document.getElementById('powerBtn');
 
     // Fixed Fine Ruler (-25 to +25 cents, 1 tick per cent)
     (function buildRuler() {
@@ -486,7 +549,7 @@
       }
     })();
 
-    // Top-Arc Chromatic Wheel (640px dia; cropped to top 196px)
+    // Top-Arc Chromatic Wheel (640px dia; bold 64px note letters)
     (function buildWheel() {
       const ns = 'http://www.w3.org/2000/svg';
       const cx = 320, cy = 320, r = 314;
@@ -547,7 +610,7 @@
       NOTE_LABELS.forEach((label, idx) => {
         const deg = idx * 30;
         const rad = (deg - 90) * Math.PI / 180;
-        const lr = r - 76;
+        const lr = r - 82;
         const x = cx + lr * Math.cos(rad);
         const y = cy + lr * Math.sin(rad);
 
@@ -557,7 +620,7 @@
         txt.setAttribute('text-anchor', 'middle');
         txt.setAttribute('dominant-baseline', 'central');
         txt.setAttribute('fill', '#faf6ee');
-        txt.setAttribute('font-size', '50');
+        txt.setAttribute('font-size', '64');
         txt.setAttribute('font-weight', '800');
         txt.setAttribute('transform', `rotate(${deg} ${x} ${y})`);
         txt.textContent = label;
@@ -618,40 +681,23 @@
       return refinedTau > 0 ? sampleRate / refinedTau : null;
     }
 
-    const awakeHint = document.getElementById('awakeHint');
-
-    function showAwakeHint(show) {
-      if (awakeHint) awakeHint.classList.toggle('visible', show);
+    function requestWakeLock() {
+      if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
+      if (wakeLock && !wakeLock.released) return;
+      navigator.wakeLock.request('screen')
+        .then((lock) => { wakeLock = lock; })
+        .catch(() => {});
     }
 
-    async function requestWakeLock() {
-      if (!('wakeLock' in navigator) || !navigator.wakeLock) {
-        showAwakeHint(false);
-        return;
-      }
+    function releaseWakeLock() {
       if (wakeLock && !wakeLock.released) {
-        showAwakeHint(false);
-        return;
+        wakeLock.release().catch(() => {});
       }
-      try {
-        const lock = await navigator.wakeLock.request('screen');
-        wakeLock = lock;
-        showAwakeHint(false);
-        lock.addEventListener('release', () => {
-          if (document.visibilityState === 'visible') showAwakeHint(true);
-        });
-      } catch (_) {
-        showAwakeHint(true);
-      }
+      wakeLock = null;
     }
 
-    function isMicHealthy() {
-      return !!(
-        audioCtx &&
-        audioCtx.state === 'running' &&
-        micStream &&
-        micStream.getAudioTracks().some((t) => t.readyState === 'live' && !t.muted)
-      );
+    function showPowerOverlay(show) {
+      powerOverlay.classList.toggle('hidden', !show);
     }
 
     function teardownAudio() {
@@ -659,6 +705,7 @@
       audioReady = false;
       audioStarting = false;
       stopA4Tone();
+      releaseWakeLock();
       recentFreqs.length = 0;
       isDetecting = false;
       fineNeedle.classList.remove('visible');
@@ -680,41 +727,19 @@
         audioCtx = null;
         try { oldCtx.close().catch(() => {}); } catch (_) {}
       }
-    }
-
-    function recoverAudio() {
-      if (document.visibilityState !== 'visible') return;
-      requestWakeLock();
-      if (audioReady && isMicHealthy()) return;
-      if (audioCtx && audioCtx.state === 'suspended' && micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live' && !t.muted)) {
-        audioCtx.resume().catch(() => {
-          teardownAudio();
-          initAudio();
-        });
-        return;
-      }
-      if (!audioStarting) {
-        teardownAudio();
-        initAudio();
-      }
+      showPowerOverlay(true);
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         teardownAudio();
-      } else if (document.visibilityState === 'visible') {
-        recoverAudio();
       }
     });
 
     window.addEventListener('pagehide', teardownAudio);
-    window.addEventListener('pageshow', () => {
-      if (document.visibilityState === 'visible') recoverAudio();
-    });
-    window.addEventListener('focus', recoverAudio);
 
     function startA4Tone() {
-      if (!audioCtx) {
+      if (!audioCtx || audioCtx.state === 'closed') {
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
       }
@@ -771,18 +796,20 @@
       }
     }
 
-    async function initAudio() {
-      if (audioReady && isMicHealthy()) return;
+    async function powerOnTuner() {
       if (audioStarting) return;
       audioStarting = true;
       const gen = ++audioGen;
+
+      // Activate Wake Lock synchronously inside the Power button click gesture
+      requestWakeLock();
+      showPowerOverlay(false);
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
 
-        // Abort if app went to background while awaiting permission
         if (gen !== audioGen || document.visibilityState === 'hidden') {
           stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
           audioStarting = false;
@@ -792,7 +819,7 @@
         micStream = stream;
         stream.getAudioTracks().forEach((track) => {
           track.onended = () => {
-            if (gen === audioGen) audioReady = false;
+            if (gen === audioGen) teardownAudio();
           };
         });
 
@@ -801,7 +828,7 @@
         audioCtx = ctx;
         ctx.onstatechange = () => {
           if (gen === audioGen && ctx.state === 'interrupted') {
-            audioReady = false;
+            teardownAudio();
           }
         };
         ctx.resume().catch(() => {});
@@ -814,9 +841,6 @@
 
         audioReady = true;
         audioStarting = false;
-        fineStatus.textContent = '';
-        fineStatus.className = 'fine-status';
-        requestWakeLock();
         if (!tickStarted) {
           tickStarted = true;
           requestAnimationFrame(tick);
@@ -825,8 +849,7 @@
         if (gen === audioGen) {
           audioReady = false;
           audioStarting = false;
-          fineStatus.textContent = 'Tap to allow microphone';
-          fineStatus.className = 'fine-status visible muted';
+          showPowerOverlay(true);
         }
       }
     }
@@ -837,7 +860,7 @@
     }
 
     function tick(now) {
-      if (analyser && timeBuffer) {
+      if (analyser && timeBuffer && audioCtx && audioCtx.state === 'running') {
         analyser.getFloatTimeDomainData(timeBuffer);
         const freq = detectPitchYIN(timeBuffer, audioCtx.sampleRate);
         if (freq && freq >= 80 && freq <= 1400) {
@@ -860,7 +883,6 @@
             const nearestMidi = Math.round(midiFloat);
             const cents = (midiFloat - nearestMidi) * 100;
 
-            // Moving needle on fixed -25..+25 scale; hide when out of range
             if (Math.abs(cents) <= FINE_RANGE_CENTS) {
               const pct = ((cents + FINE_RANGE_CENTS) / (FINE_RANGE_CENTS * 2)) * 100;
               fineNeedle.style.left = `${pct}%`;
@@ -887,6 +909,11 @@
       requestAnimationFrame(tick);
     }
 
+    powerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      powerOnTuner();
+    });
+
     a4Minus.addEventListener('click', (e) => {
       e.stopPropagation();
       requestWakeLock();
@@ -910,16 +937,7 @@
       else startA4Tone();
     });
 
-    function onUserGesture() {
-      recoverAudio();
-    }
-    document.addEventListener('click', onUserGesture, { passive: true });
-    document.addEventListener('touchend', onUserGesture, { passive: true });
-
-    window.addEventListener('load', () => {
-      updateA4UI();
-      initAudio();
-    });
+    window.addEventListener('load', updateA4UI);
   </script>
 </body>
 </html>
