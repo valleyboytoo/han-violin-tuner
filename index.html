@@ -445,6 +445,7 @@
     let audioReady = false;
     let audioStarting = false;
     let tickStarted = false;
+    let audioGen = 0;
     let droneNodes = null;
     let wakeLock = null;
 
@@ -644,28 +645,72 @@
       }
     }
 
-    function isMicLive() {
-      return !!(micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live'));
+    function isMicHealthy() {
+      return !!(
+        audioCtx &&
+        audioCtx.state === 'running' &&
+        micStream &&
+        micStream.getAudioTracks().some((t) => t.readyState === 'live' && !t.muted)
+      );
+    }
+
+    function teardownAudio() {
+      audioGen++;
+      audioReady = false;
+      audioStarting = false;
+      stopA4Tone();
+      recentFreqs.length = 0;
+      isDetecting = false;
+      fineNeedle.classList.remove('visible');
+      fineStatus.classList.remove('visible');
+      setInTuneState(false);
+
+      if (micSource) {
+        try { micSource.disconnect(); } catch (_) {}
+        micSource = null;
+      }
+      analyser = null;
+      timeBuffer = null;
+      if (micStream) {
+        micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        micStream = null;
+      }
+      if (audioCtx) {
+        const oldCtx = audioCtx;
+        audioCtx = null;
+        try { oldCtx.close().catch(() => {}); } catch (_) {}
+      }
     }
 
     function recoverAudio() {
+      if (document.visibilityState !== 'visible') return;
       requestWakeLock();
-      if (audioCtx && audioCtx.state !== 'running') {
-        audioCtx.resume().catch(() => {});
+      if (audioReady && isMicHealthy()) return;
+      if (audioCtx && audioCtx.state === 'suspended' && micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live' && !t.muted)) {
+        audioCtx.resume().catch(() => {
+          teardownAudio();
+          initAudio();
+        });
+        return;
       }
-      if (!audioReady || !isMicLive()) {
-        audioReady = false;
+      if (!audioStarting) {
+        teardownAudio();
         initAudio();
       }
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'hidden') {
+        teardownAudio();
+      } else if (document.visibilityState === 'visible') {
         recoverAudio();
       }
     });
 
-    window.addEventListener('pageshow', recoverAudio);
+    window.addEventListener('pagehide', teardownAudio);
+    window.addEventListener('pageshow', () => {
+      if (document.visibilityState === 'visible') recoverAudio();
+    });
     window.addEventListener('focus', recoverAudio);
 
     function startA4Tone() {
@@ -727,39 +772,42 @@
     }
 
     async function initAudio() {
-      if (audioReady && isMicLive()) {
-        if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
-        return;
-      }
+      if (audioReady && isMicHealthy()) return;
       if (audioStarting) return;
       audioStarting = true;
+      const gen = ++audioGen;
 
       try {
-        if (micSource) {
-          try { micSource.disconnect(); } catch (_) {}
-          micSource = null;
-        }
-        if (micStream) {
-          micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
-          micStream = null;
-        }
-
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
+
+        // Abort if app went to background while awaiting permission
+        if (gen !== audioGen || document.visibilityState === 'hidden') {
+          stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+          audioStarting = false;
+          return;
+        }
+
         micStream = stream;
         stream.getAudioTracks().forEach((track) => {
           track.onended = () => {
-            audioReady = false;
+            if (gen === audioGen) audioReady = false;
           };
         });
 
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AC();
-        audioCtx.resume().catch(() => {});
+        const ctx = new AC();
+        audioCtx = ctx;
+        ctx.onstatechange = () => {
+          if (gen === audioGen && ctx.state === 'interrupted') {
+            audioReady = false;
+          }
+        };
+        ctx.resume().catch(() => {});
 
-        micSource = audioCtx.createMediaStreamSource(stream);
-        analyser = audioCtx.createAnalyser();
+        micSource = ctx.createMediaStreamSource(stream);
+        analyser = ctx.createAnalyser();
         analyser.fftSize = 4096;
         micSource.connect(analyser);
         timeBuffer = new Float32Array(analyser.fftSize);
@@ -774,10 +822,12 @@
           requestAnimationFrame(tick);
         }
       } catch (_) {
-        audioReady = false;
-        audioStarting = false;
-        fineStatus.textContent = 'Tap to allow microphone';
-        fineStatus.className = 'fine-status visible muted';
+        if (gen === audioGen) {
+          audioReady = false;
+          audioStarting = false;
+          fineStatus.textContent = 'Tap to allow microphone';
+          fineStatus.className = 'fine-status visible muted';
+        }
       }
     }
 
